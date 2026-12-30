@@ -8,11 +8,35 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    uses: ./.github/workflows/ci.yml
+  build:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: evidence:dist
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: build
+          tags: ${{ env.IMAGE }}
+          load: true
+          cache-from: type=gha,scope=evidence-3.12
+      - name: Collect release distributions
+        run: |
+          container=$(docker create "$IMAGE")
+          trap 'docker rm "$container"' EXIT
+          docker cp "$container:/dist" dist
+          version=$(docker run --rm --network none "$IMAGE" python -c 'from importlib.metadata import version; print(version("deity-informant-evidence"))')
+          test "$GITHUB_REF_NAME" = "v$version"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
 
   publish:
-    needs: check
+    needs: build
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

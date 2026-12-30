@@ -5,7 +5,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
@@ -39,17 +38,3 @@ jobs:
       - name: Test installed wheel
         run: |
           docker run --rm --network none "$IMAGE"
-      - name: Collect release distributions
-        if: github.event_name == 'release' && matrix.python == '3.12'
-        run: |
-          container=$(docker create "$IMAGE")
-          trap 'docker rm "$container"' EXIT
-          docker cp "$container:/dist" dist
-          version=$(docker run --rm --network none "$IMAGE" python -c 'from importlib.metadata import version; print(version("deity-informant-evidence"))')
-          test "$GITHUB_REF_NAME" = "v$version"
-      - uses: actions/upload-artifact@v7
-        if: github.event_name == 'release' && matrix.python == '3.12'
-        with:
-          name: distributions
-          path: dist/
-          if-no-files-found: error
