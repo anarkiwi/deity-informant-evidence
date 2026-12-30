@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    env:
+      IMAGE: evidence:${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          build-args: PYTHON_VERSION=${{ matrix.python }}
+          tags: ${{ env.IMAGE }}
+          load: true
+          cache-from: type=gha,scope=evidence-${{ matrix.python }}
+          cache-to: type=gha,scope=evidence-${{ matrix.python }},mode=max
+      - name: Check formatting and lint
+        run: |
+          docker run --rm --network none -w /src "$IMAGE" black --check deity_informant_evidence tests tools
+          docker run --rm --network none -w /src "$IMAGE" pylint deity_informant_evidence tests tools
+      - name: Check duplicate behaviour
+        run: docker run --rm --network none -w /src "$IMAGE" pysayme check --behaviour
+      - name: Test installed wheel
+        run: |
+          docker run --rm --network none "$IMAGE"
