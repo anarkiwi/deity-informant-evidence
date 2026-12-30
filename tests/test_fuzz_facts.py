@@ -33,9 +33,26 @@ def test_no_proof_is_false(shape, proof, first):
     _, step, limit, reached = RANGES[shape, proof]
     given = ["0", "--shape", shape, "--proof", proof, "--limit", str(limit)]
     args = fuzz_facts.parsed([*given, "--calls", str(min(limit, 60000))])
+    if proof == "answers":
+        args.streams = 0
+        assert any(
+            fuzz_facts.check(shape, proof, seed, args)[0] in reached
+            for seed in range(first, first + step)
+        )
+        return
     got = {s: fuzz_facts.check(shape, proof, s, args) for s in range(first, first + step)}
     assert not {seed: how for seed, how in got.items() if how[1]}
     assert reached & collections.Counter(how for how, _ in got.values()).keys()
+
+
+@pytest.mark.parametrize("seed", range(RANGES["answers", "answers"][0]))
+def test_input_streams(seed):
+    """Replay every generated input routine independently against its certificate."""
+    _, _, limit, reached = RANGES["answers", "answers"]
+    args = fuzz_facts.parsed(["0", "--calls", str(limit), "--limit", str(limit)])
+    method, missing = fuzz_facts.check("answers", "answers", seed, args)
+    assert method is None or method in reached
+    assert not missing
 
 
 def test_a_lack_is_told_and_fails(monkeypatch, capsys):
