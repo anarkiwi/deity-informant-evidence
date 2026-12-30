@@ -1,0 +1,101 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deity-informant-evidence"
+version = "0.1.0"
+description = "Execution observations, certification and path evidence"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+classifiers = [
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Compilers",
+]
+dependencies = ["deity-informant-ir>=0.1,<0.2", "msgspec>=0.19", "numpy>=2"]
+
+[project.scripts]
+di-facts-diff = "deity_informant_evidence.factsdiff:main"
+di-facts-sources = "deity_informant_evidence.factsources:main"
+
+[project.urls]
+Repository = "https://github.com/anarkiwi/deity-informant-evidence"
+
+[project.optional-dependencies]
+cpu = [
+    "deity-informant-6502>=0.2.0,<0.3",
+    "deity-informant-analysis[nmos]>=0.2.0,<0.3",
+    "jennings>=0.59.0",
+    "networkx>=3.0",
+    "tqdm>=4.60",
+]
+coverage = ["deity-informant-evidence[cpu]", "coverage>=7.7", "pyelftools>=0.31"]
+dev = [
+    "deity-informant-evidence[coverage]",
+    "black",
+    "build",
+    "pylint",
+    "pysayme>=0.17",
+    "pytest",
+    "pytest-cov",
+    "pytest-timeout",
+    "pytest-xdist",
+]
+
+[tool.setuptools.packages.find]
+include = ["deity_informant_evidence*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests", "tools"]
+timeout = 120
+
+[tool.coverage.run]
+source = ["deity_informant_evidence"]
+
+[tool.black]
+line-length = 100
+
+[tool.pylint.main]
+jobs = 2
+extension-pkg-allow-list = ["deity_informant_6502._execution", "jennings._core", "deity_informant_6502._native"]
+
+[tool.pylint.format]
+max-line-length = 100
+
+[tool.pylint.basic]
+good-names = ["a", "x", "y", "v", "p", "r", "d", "mn", "md", "op", "pc", "cb"]
+
+[tool.pylint."messages control"]
+disable = [
+    "missing-module-docstring",
+    "missing-class-docstring",
+    "missing-function-docstring",
+    "too-few-public-methods",
+    "too-many-locals",
+    "too-many-branches",
+    "too-many-statements",
+    "too-many-return-statements",
+    "invalid-name",
+    "consider-using-f-string",
+    "too-many-instance-attributes",
+    "too-many-arguments",
+    "too-many-positional-arguments",
+    "redefined-builtin",
+    "protected-access",
+    "unused-argument",
+    "duplicate-code",
+    "raise-missing-from",
+    "too-many-lines",
+    "use-implicit-booleaness-not-comparison",
+]
+
+[tool.pysayme]
+roots = ["deity_informant_evidence", "tests", "tools"]
+behaviour = true
+strict-reasons = true
+strict-roots = true
+vectorize = true
