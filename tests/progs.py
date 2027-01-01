@@ -7,8 +7,6 @@ is wrapped automatically. Returns the full memory image and the label table.
 
 from __future__ import annotations
 
-import re
-
 from deity_informant_6502.vm import PcodeMPU as MPU
 from jennings.assembler import Assembler
 
@@ -28,6 +26,31 @@ def hi(v):
     return v >> 8 & 0xFF
 
 
+def _wrapped(ln):
+    """An instruction with a bare symbolic operand in braces."""
+    mnemonic, _, operand = ln.partition(" ")
+    operand = operand.lstrip()
+    mark = operand[:1] if operand[:1] in ("#", "(") else ""
+    body = operand[len(mark) :]
+    ends = [] if mark == "#" else [i for i in map(body.find, ",)") if i >= 0]
+    end = min(ends, default=len(body))
+    if not end or body[0] in "${" or body[:end] == "A":
+        return ln
+    return f"{mnemonic} {mark}{{{body[:end]}}}{body[end:]}"
+
+
+def _evaluated(ln, labels):
+    """An instruction with each ``{expr}`` as hexadecimal, a placeholder without ``labels``."""
+    out, *fields = ln.split("{")
+    for field in fields:
+        expr, _, tail = field.partition("}")
+        v = 0x1234
+        if labels is not None:
+            v = eval(expr, {"lo": lo, "hi": hi}, labels)  # pylint: disable=eval-used
+        out += (f"${v & 0xFF:02X}" if out.endswith("#") else f"${v:04X}") + tail
+    return out
+
+
 def assemble(src, org=0x1000):
     """Two-pass assembly of ``src``; the image and the label table."""
     lines = [ln.split(";")[0].strip() for ln in src.strip().splitlines()]
@@ -37,17 +60,12 @@ def assemble(src, org=0x1000):
         img = bytearray(0x10000)
         pc = org
         for ln in lines:
-            m = re.match(r"(\w+):\s*(.*)", ln)
-            if m:
-                labels[m.group(1)] = pc
-                ln = m.group(2)
+            label, colon, rest = ln.partition(":")
+            if colon and label.isidentifier():
+                labels[label] = pc
+                ln = rest.lstrip()
             if not ln:
                 continue
-
-            def sub(mt, final=final):
-                ns = {"lo": lo, "hi": hi}
-                v = eval(mt.group(2), ns, labels) if final else 0x1234  # pylint: disable=eval-used
-                return mt.group(1) + ("$%02X" % (v & 0xFF) if mt.group(1) == "#" else "$%04X" % v)
 
             if ln.startswith(".org"):
                 pc = int(ln.split()[1].lstrip("$"), 16)
@@ -65,14 +83,7 @@ def assemble(src, org=0x1000):
                 img[pc : pc + len(vals)] = bytes(v & 0xFF for v in vals)
                 pc += len(vals)
                 continue
-            parts = ln.split(None, 1)
-            if len(parts) == 2:
-                m2 = re.match(r"^(#)(.+)()$|^(\(?)([^,)]+)(.*)$", parts[1])
-                g = [x for x in m2.groups() if x is not None] if m2 else []
-                if g and g[1] != "A" and g[1][0] not in "${":
-                    ln = "%s %s{%s}%s" % (parts[0], g[0], g[1], g[2])
-            text = re.sub(r"(#?)\{([^}]*)\}", sub, ln)
-            b = _ASM.assemble(text, pc)
+            b = _ASM.assemble(_evaluated(_wrapped(ln), labels if final else None), pc)
             img[pc : pc + len(b)] = bytes(b)
             pc += len(b)
     return img, labels
