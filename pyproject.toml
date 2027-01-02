@@ -190,3 +190,6 @@ coverage = [
     "deity_informant_evidence.coverage.pytest_plugin",
     "deity_informant_evidence.coverage.report",
 ]
+
+[tool.pylint.imports]
+deprecated-modules = ["re", "regex"]
