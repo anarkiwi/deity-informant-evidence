@@ -60,6 +60,9 @@ The `coverage.elf` module loads an ELF image and emits source sidecars.
 
 Install the `dev` extra and GNU binutils. Run
 `pytest -n auto --dist=worksteal --cov=deity_informant_evidence`.
+`pyproject.toml` lists the modules of each extra under `[tool.boundaries.extras]`.
+CI imports every other module from a wheel installed without extras, and
+`lint-imports` checks the import order of the modules that make facts.
 Run `python tools/fuzz_facts.py --help` for generated-program comparisons.
 
 ## Trusted archives

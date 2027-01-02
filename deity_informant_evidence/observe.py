@@ -8,8 +8,7 @@ import numpy as np
 from deity_informant_analysis import masks as M
 from tqdm import tqdm
 
-# pylint: disable-next=no-name-in-module
-from deity_informant_6502._execution import (
+from deity_informant_6502.execution import (
     Observation,
     decided,
 )

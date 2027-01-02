@@ -20,6 +20,12 @@ WORKDIR /checks
 COPY tests/test_core.py tests/test_copies.py tests/test_archive.py ./
 RUN pytest -q test_core.py test_copies.py test_archive.py
 
+FROM python:${PYTHON_VERSION}-slim-trixie AS bare
+WORKDIR /src
+COPY --from=build /dist /dist
+COPY pyproject.toml tools/bare_imports.py ./
+RUN pip install --no-cache-dir /dist/*.whl && pip check && python bare_imports.py > /bare.txt
+
 FROM base AS test
 RUN apt-get update && apt-get install -y --no-install-recommends binutils \
     && rm -rf /var/lib/apt/lists/* \
@@ -27,6 +33,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends binutils \
 print(*(r for group in p['optional-dependencies'].values() for r in group if not r.startswith(p['name']+'[')),sep='\n')" > /extras.txt \
     && pip install --no-cache-dir -r /extras.txt
 COPY --from=build /dist /dist
+COPY --from=bare /bare.txt /bare.txt
 RUN pip install --no-index /dist/*.whl && pip check
 COPY deity_informant_evidence deity_informant_evidence
 COPY tests tests

@@ -5,8 +5,7 @@ import time
 
 import numpy as np
 
-# pylint: disable-next=no-name-in-module
-from deity_informant_6502._execution import (
+from deity_informant_6502.execution import (
     answers,
 )
 

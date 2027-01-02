@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "deity-informant-evidence"
-version = "0.1.0"
+version = "0.1.1"
 description = "Execution observations, certification and path evidence"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -26,23 +26,26 @@ Repository = "https://github.com/anarkiwi/deity-informant-evidence"
 
 [project.optional-dependencies]
 cpu = [
-    "deity-informant-6502>=0.2.0,<0.3",
-    "deity-informant-analysis[nmos]>=0.2.0,<0.3",
+    "deity-informant-6502>=0.2.4,<0.3",
+    "deity-informant-analysis[nmos]>=0.2.3,<0.3",
     "jennings>=0.59.0",
     "networkx>=3.0",
     "tqdm>=4.60",
 ]
-coverage = ["deity-informant-evidence[cpu]", "coverage>=7.7", "pyelftools>=0.31"]
+coverage = ["deity-informant-evidence[cpu]", "coverage>=7.7", "pyelftools>=0.31", "pytest"]
 dev = [
     "deity-informant-evidence[coverage]",
     "black",
     "build",
+    "deptry",
+    "import-linter",
     "pylint",
     "pysayme>=0.17",
     "pytest",
     "pytest-cov",
     "pytest-timeout",
     "pytest-xdist",
+    "pyyaml",
 ]
 
 [tool.setuptools.packages.find]
@@ -61,7 +64,7 @@ line-length = 100
 
 [tool.pylint.main]
 jobs = 2
-extension-pkg-allow-list = ["deity_informant_6502._execution", "jennings._core", "deity_informant_6502._native"]
+extension-pkg-allow-list = ["jennings._core", "deity_informant_6502._native"]
 
 [tool.pylint.format]
 max-line-length = 100
@@ -99,3 +102,91 @@ behaviour = true
 strict-reasons = true
 strict-roots = true
 vectorize = true
+
+[tool.importlinter]
+root_package = "deity_informant_evidence"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The modules that make facts import one another in one order"
+type = "layers"
+containers = ["deity_informant_evidence"]
+layers = [
+    "factsources",
+    "synth",
+    "banksynth",
+    "bankpredicate",
+    "synthresult",
+    "synthexplain",
+    "synthjoin",
+    "synthdomain",
+    "synthcopies",
+    "synthmemo",
+    "synthconstant",
+    "runfacts",
+    "banked",
+    "planned",
+    "answers",
+    "observe",
+    "provenance",
+    "trace",
+    "compose",
+    "statefacts",
+    "facts",
+    "components",
+    "layout",
+    "native",
+    "cost",
+]
+
+[[tool.importlinter.contracts]]
+name = "Evidence imports no lifter, C emission or MLIR bridge"
+type = "forbidden"
+source_modules = ["deity_informant_evidence"]
+forbidden_modules = [
+    "deity_informant",
+    "deity_informant_emitc",
+    "deity_informant_zil",
+    "llvm_irbridge",
+]
+
+[tool.deptry]
+optional_dependencies_dev_groups = ["dev"]
+
+[tool.boundaries.extras]
+cpu = [
+    "deity_informant_evidence.answers",
+    "deity_informant_evidence.banked",
+    "deity_informant_evidence.bankmap",
+    "deity_informant_evidence.bankpredicate",
+    "deity_informant_evidence.banksynth",
+    "deity_informant_evidence.components",
+    "deity_informant_evidence.compose",
+    "deity_informant_evidence.costreport",
+    "deity_informant_evidence.entry",
+    "deity_informant_evidence.explain",
+    "deity_informant_evidence.facts",
+    "deity_informant_evidence.layout",
+    "deity_informant_evidence.native",
+    "deity_informant_evidence.observe",
+    "deity_informant_evidence.planned",
+    "deity_informant_evidence.provenance",
+    "deity_informant_evidence.runfacts",
+    "deity_informant_evidence.synth",
+    "deity_informant_evidence.synthconstant",
+    "deity_informant_evidence.synthcopies",
+    "deity_informant_evidence.synthdomain",
+    "deity_informant_evidence.synthexplain",
+    "deity_informant_evidence.synthjoin",
+    "deity_informant_evidence.synthmemo",
+    "deity_informant_evidence.synthresult",
+    "deity_informant_evidence.trace",
+]
+coverage = [
+    "deity_informant_evidence.coverage._core",
+    "deity_informant_evidence.coverage.elf",
+    "deity_informant_evidence.coverage.obligations",
+    "deity_informant_evidence.coverage.plugin",
+    "deity_informant_evidence.coverage.pytest_plugin",
+    "deity_informant_evidence.coverage.report",
+]

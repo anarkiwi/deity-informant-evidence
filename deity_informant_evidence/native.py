@@ -1,5 +1,5 @@
 """deity_informant_evidence's native drivers over a jennings MPU
-(:mod:`deity_informant_6502._execution`).
+(:mod:`deity_informant_6502.execution`).
 
 :class:`MPU` is a ``jennings.devices.mpu6502.NativeMPU`` with the orbit and certification
 drivers: each runs the MPU's registers and memory layout (``save_state(ram=False)``) over
@@ -11,8 +11,7 @@ from jennings.devices.mpu6502 import Cancel as _JenningsCancel
 from jennings.devices.mpu6502 import NativeMPU
 from jennings.memory import NativeMemory
 
-# pylint: disable-next=no-name-in-module
-from deity_informant_6502._execution import (
+from deity_informant_6502.execution import (
     CONST,
     REG,
     Bounds,
