@@ -1,41 +1,23 @@
-"""The modules that make facts import one another in one order, by public names only."""
+"""The modules that make facts import one another at module level, by public names only."""
 
 import ast
 import importlib
 import pathlib
+import tomllib
 
 import pytest
 
 import deity_informant_evidence
 
-#: Each module after every one it imports.
-ORDER = (
-    "cost",
-    "native",
-    "layout",
-    "components",
-    "facts",
-    "statefacts",
-    "compose",
-    "trace",
-    "provenance",
-    "observe",
-    "answers",
-    "planned",
-    "banked",
-    "runfacts",
-    "synthconstant",
-    "synthmemo",
-    "synthcopies",
-    "synthdomain",
-    "synthjoin",
-    "synthexplain",
-    "synthresult",
-    "bankpredicate",
-    "banksynth",
-    "synth",
-    "factsources",
-)
+
+def _layers():
+    """The modules of the import-linter contract that orders them."""
+    path = pathlib.Path(__file__).parents[1] / "pyproject.toml"
+    tool = tomllib.loads(path.read_text(encoding="utf-8"))["tool"]
+    return next(c["layers"] for c in tool["importlinter"]["contracts"] if c["type"] == "layers")
+
+
+ORDER = _layers()
 
 
 def imported(tree):
@@ -57,14 +39,13 @@ def imported(tree):
 
 
 @pytest.mark.parametrize("name", ORDER)
-def test_a_facts_module_imports_only_public_names_of_those_before_it(name):
+def test_a_facts_module_imports_only_public_names_at_module_level(name):
     path = pathlib.Path(deity_informant_evidence.__file__).with_name(f"{name}.py")
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    before, modules = ORDER[: ORDER.index(name)], {}
+    modules = {}
     for node, module, item, local in imported(tree):
         assert node in tree.body, f"line {node.lineno} imports {module} inside a function"
         if module in ORDER:
-            assert module in before, f"line {node.lineno} imports {module}, no earlier module"
             assert item is None or not item.startswith("_"), f"line {node.lineno}: {item}"
             if item is None:
                 modules[local] = module

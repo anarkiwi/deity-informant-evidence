@@ -8,8 +8,7 @@ from functools import cached_property
 import numpy as np
 from tqdm import tqdm
 
-# pylint: disable-next=no-name-in-module
-from deity_informant_6502._execution import (
+from deity_informant_6502.execution import (
     BankViews,
     bank_decided,
     bank_orbit,
